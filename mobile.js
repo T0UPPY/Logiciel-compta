@@ -62,7 +62,13 @@ function toast(msg) {
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2600);
 }
 const accountsFor = kinds => state.comptes.filter(c => kinds.includes(c.type));
-const bankBadge = (name, sm) => `<span class="bank-badge${sm ? " sm" : ""}" style="background:${bankColor(name)}">${esc(bankInitials(name))}</span>`;
+// logo choisi sur le PC (Mes banques), sinon pastille avec les initiales
+function bankLogo(name) {
+  const b = state && state.banques && state.banques[String(name || "").trim().toLowerCase()];
+  return b && typeof b.logo === "string" && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(b.logo) ? b.logo : "";
+}
+const bankBadge = (name, sm) => { const l = bankLogo(name);
+  return l ? `<span class="bank-badge logo${sm ? " sm" : ""}"><img src="${l}" alt=""></span>` : `<span class="bank-badge${sm ? " sm" : ""}" style="background:${bankColor(name)}">${esc(bankInitials(name))}</span>`; };
 
 /* ================================================================ stockage
    Une copie chiffrée du fichier reste sur le téléphone pour pouvoir ouvrir la
@@ -603,7 +609,7 @@ function renderMore() {
       ${item("m-file", "folder", "Changer de fichier", "")}
       ${item("m-out", "logout", "Déconnecter Dropbox", "Retire l'accès de ce téléphone", "danger")}</div>
     <div style="margin-top:16px"><button class="btn primary block" id="m-lockn">${ico("lock")}Verrouiller</button></div>
-    <p class="muted" style="text-align:center;font-size:12.5px;margin-top:14px">Ma Compta · version iPhone 1.0 · données chiffrées sur ton téléphone et dans Dropbox</p>`;
+    <p class="muted" style="text-align:center;font-size:12.5px;margin-top:14px">Ma Compta · version iPhone 1.1 · données chiffrées sur ton téléphone et dans Dropbox</p>`;
   $("#m-ana").onclick = () => sheetCategories(S.month);
   $("#m-docs").onclick = sheetDocs;
   $("#m-banks").onclick = sheetBanks;
