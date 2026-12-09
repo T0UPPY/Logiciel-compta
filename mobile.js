@@ -496,7 +496,8 @@ async function uploadDoc(file, tx) {
   const r = await Dropbox.upload(`${dataDir()}/documents/${rel}`, body, null);
   if (!r.ok) throw new Error("envoi refusé");
   const cat = tx.type === "revenu" && /salaire|prime/i.test(tx.categorie) ? "Bulletins de paie" : tx.categorie === "Remboursement de prêt" ? "Crédit" : tx.type === "revenu" ? "Autres" : "Factures";
-  return { id, nom: name, fichier: rel, categorie: cat, date: tx.date, taille: file.size, transactionId: tx.id, compteId: tx.compteId || null, note: "" };
+  const folder = (state.dossiers || []).find(f => f.categorie && f.categorie === cat);
+  return { id, nom: name, fichier: rel, categorie: cat, date: tx.date, taille: file.size, transactionId: tx.id, compteId: tx.compteId || null, note: "", dossierId: folder ? folder.id : null };
 }
 async function viewDoc(doc) {
   if (!doc) return;
@@ -519,8 +520,12 @@ async function viewDoc(doc) {
 }
 function sheetDocs() {
   const docs = [...state.documents].sort((a, b) => b.date.localeCompare(a.date));
-  const groups = {}; for (const d of docs) (groups[d.categorie] = groups[d.categorie] || []).push(d);
-  openSheet(`<h2>Documents</h2>${docs.length ? Object.keys(groups).sort().map(c => `<div class="day-head">${esc(c)}</div><div class="ops">${groups[c].map(d =>
+  // rangés comme sur le PC : par dossier (chemin complet), sinon par catégorie
+  const fb = Object.fromEntries((state.dossiers || []).map(f => [f.id, f]));
+  const pathOf = id => { const out = []; for (let f = fb[id], n = 0; f && n < 30; f = fb[f.parentId], n++) out.unshift(f.nom); return out.join(" / "); };
+  const useFolders = (state.dossiers || []).length > 0;
+  const groups = {}; for (const d of docs) { const g = useFolders ? (d.dossierId && fb[d.dossierId] ? pathOf(d.dossierId) : "Sans dossier") : d.categorie; (groups[g] = groups[g] || []).push(d); }
+  openSheet(`<h2>Documents</h2>${docs.length ? Object.keys(groups).sort((a, b) => (a === "Sans dossier") - (b === "Sans dossier") || a.localeCompare(b, "fr")).map(c => `<div class="day-head">${esc(c)}</div><div class="ops">${groups[c].map(d =>
     `<button class="op" data-doc="${esc(d.id)}"><span class="op-ico">${ico("file")}</span><span class="t"><b>${esc(d.nom)}</b><small>${fmtDate(d.date)}${d.taille ? " · " + fmtSize(d.taille) : ""}</small></span>${ico("chevron")}</button>`).join("")}</div>`).join("")
     : '<div class="empty">Aucun document. Joins une photo en ajoutant une opération, ou ajoute tes documents depuis le PC.</div>'}`);
   document.querySelectorAll("[data-doc]").forEach(b => b.onclick = () => viewDoc(state.documents.find(d => d.id === b.dataset.doc)));
@@ -609,7 +614,7 @@ function renderMore() {
       ${item("m-file", "folder", "Changer de fichier", "")}
       ${item("m-out", "logout", "Déconnecter Dropbox", "Retire l'accès de ce téléphone", "danger")}</div>
     <div style="margin-top:16px"><button class="btn primary block" id="m-lockn">${ico("lock")}Verrouiller</button></div>
-    <p class="muted" style="text-align:center;font-size:12.5px;margin-top:14px">Ma Compta · version iPhone 1.1 · données chiffrées sur ton téléphone et dans Dropbox</p>`;
+    <p class="muted" style="text-align:center;font-size:12.5px;margin-top:14px">Ma Compta · version iPhone 1.2 · données chiffrées sur ton téléphone et dans Dropbox</p>`;
   $("#m-ana").onclick = () => sheetCategories(S.month);
   $("#m-docs").onclick = sheetDocs;
   $("#m-banks").onclick = sheetBanks;

@@ -62,7 +62,7 @@ const BANKS = {
 
 const BANK_NAMES = ["Crédit Agricole", "Crédit Mutuel", "BoursoBank", "Revolut", "BNP Paribas", "Société Générale", "LCL", "La Banque Postale", "Caisse d'Épargne", "CIC", "Banque Populaire", "Fortuneo", "Hello bank!", "N26", "ING", "Trade Republic", "Lydia", "Qonto"];
 
-const blank = () => ({ version: DATA_VERSION, transactions: [], categories: JSON.parse(JSON.stringify(DEFAULT_CATS)), budgets: {}, comptes: [], documents: [], banques: {} });
+const blank = () => ({ version: DATA_VERSION, transactions: [], categories: JSON.parse(JSON.stringify(DEFAULT_CATS)), budgets: {}, comptes: [], documents: [], dossiers: [], banques: {} });
 
 const isDate = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
 
@@ -118,11 +118,18 @@ function normalize(s) {
     out.transactions.push(o);
   }
 
+  out.dossiers = [];
+  for (const f of Array.isArray(s.dossiers) ? s.dossiers : []) if (f && f.id && f.nom) out.dossiers.push({ ...f, id: String(f.id), nom: String(f.nom).slice(0, 80), parentId: f.parentId ? String(f.parentId) : null, categorie: String(f.categorie || "") });
+  const fids = new Set(out.dossiers.map(f => f.id)), fby = Object.fromEntries(out.dossiers.map(f => [f.id, f]));
+  for (const f of out.dossiers) {          // parent inconnu ou boucle → dossier remis à la racine
+    if (f.parentId && !fids.has(f.parentId)) f.parentId = null;
+    for (let p = f.parentId, n = 0; p; p = fby[p] && fby[p].parentId, n++) if (p === f.id || n > 30) { f.parentId = null; break; }
+  }
   out.documents = [];
   for (const doc of Array.isArray(s.documents) ? s.documents : []) {
     if (!doc || !doc.id || !doc.fichier) continue;
     out.documents.push({ ...doc, id: String(doc.id), nom: String(doc.nom || doc.fichier), fichier: String(doc.fichier), categorie: String(doc.categorie || "Autres"),
-      date: isDate(doc.date) ? doc.date : today(), taille: num(doc.taille), transactionId: doc.transactionId ? String(doc.transactionId) : null, note: String(doc.note || "") });
+      date: isDate(doc.date) ? doc.date : today(), taille: num(doc.taille), transactionId: doc.transactionId ? String(doc.transactionId) : null, note: String(doc.note || ""), dossierId: doc.dossierId && fids.has(String(doc.dossierId)) ? String(doc.dossierId) : null });
   }
   return out;
 }

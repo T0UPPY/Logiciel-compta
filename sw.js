@@ -1,6 +1,6 @@
 /* Garde l'appli (pas tes données) sur le téléphone pour qu'elle s'ouvre même sans réseau.
    Les échanges avec Dropbox ne passent jamais par ce cache. */
-const VERSION = "ma-compta-1.1.0";
+const VERSION = "ma-compta-1.2.0";
 const SHELL = ["./", "index.html", "mobile.css", "mobile.js", "core.js", "coffre-web.js", "dropbox.js", "lib/scrypt.umd.min.js",
   "fonts/montserrat-latin-wght-normal.woff2", "fonts/public-sans-latin-wght-normal.woff2",
   "icons/icon-192.png", "icons/apple-touch-icon.png", "manifest.webmanifest"];
